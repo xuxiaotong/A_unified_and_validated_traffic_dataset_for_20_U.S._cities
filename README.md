@@ -9,7 +9,7 @@
 
 
 # Introduction
-This is an introduction about a unified and validated traffic dataset for 20 U.S. cities. The input data were all collected and processed from multi-source open public datasets. We applied two traffic modelling platforms ([TransCAD](https://www.caliper.com/tcovu.htm) and [AequilibraE](http://www.aequilibrae.com/python/latest/index.html)) simultaneously to obtain the final results.
+This is an introduction to a unified and validated traffic dataset for 20 U.S. cities. The input data were all collected and processed from multi-source open public datasets. We applied two traffic modelling platforms ([TransCAD](https://www.caliper.com/tcovu.htm) and [AequilibraE](https://aequilibrae.com/latest/home.html)) simultaneously to obtain the final results.
 
 
 
@@ -21,7 +21,7 @@ This is an introduction about a unified and validated traffic dataset for 20 U.S
   - the visualization of the OSM data
   - processed node/link/od data
   
-  A brief demonstration about the input data is provided [here](https://github.com/xuxiaotong/A_unified_and_validated_traffic_dataset_of_20_U.S._cities/blob/main/Input%20data%20introduction.ipynb).
+  A brief demonstration of the input data is provided [here](https://github.com/xuxiaotong/A_unified_and_validated_traffic_dataset_of_20_U.S._cities/blob/main/Input%20data%20introduction.ipynb).
 
 - 02 TransCAD results (software version: 9.0)
   - cityname.dbd : geographical network database of the city supported by **TransCAD (version 9.0)**
