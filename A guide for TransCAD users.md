@@ -320,7 +320,7 @@ Then, in the popped-up 'Traffic Assignment' dialog box, you can specify an OD de
 
 ### **2.3.3 Modify the BPR parameters**
 
-In the same popped-up 'Traffic Assignment' dialog box, you can modify the Dealy Function as well as the corresponding parameters.
+In the same popped-up 'Traffic Assignment' dialog box, you can modify the Volume Delay Function as well as the corresponding parameters.
 
 ![34](images/TransCAD/34.png)
 
