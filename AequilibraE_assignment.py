@@ -23,7 +23,7 @@ zones = int(max(od_data.O_ID.max() - 9999999, od_data.D_ID.max() - 9999999))
 index = np.arange(zones) + 1
 
 
-#######   step 3: define the trafffic assignment paramters    #####
+#######   step 3: define the traffic assignment parameters    #####
 connector_speed = 5
 road_1_capacity = 6600  # 3 lanes in total, 2200 veh/h for each lane
 road_1_speed = 90       # free flow speed (km/h)
