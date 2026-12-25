@@ -1,22 +1,18 @@
 # Table of Contents
-- [Update Notes](#update-notes)
+
 - [Introduction](#introduction)
-- [About the dataset](#about-the-dataset)
-  - [Data contents](#data-contents)
+- [Dataset contents](#dataset-contents)
+  - [Dataset structure](#dataset-structure)
   - [20 U.S. cities](#20-us-cities)
-  - [Dataset usage](#dataset-usage)
-    - [Reproducing the AequilibraE results](#reproducing-the-aequilibrae-results)
-    - [Notes on data consistency](#notes-on-data-consistency)
+- [Dataset usage](#dataset-usage)
+  - [Download](#download)
+  - [Citation](#citation)
+- [Reproducing the AequilibraE results](#reproducing-the-aequilibrae-results)
+  - [Steps](#steps)
+  - [Notes](#notes)
+  - [Additional resources](#additional-resources)
 - [Publication](#publication)
 - [Contact](#contact)
-
-# Update Notes
-
-**December 25, 2026 · [Version 5](https://doi.org/10.6084/m9.figshare.24235696.v5)**
-
-- Corrected the mapping between origin–destination (OD) matrix indices and traffic analysis zone (TAZ) centroid IDs in AequilibraE. The updated script preserves road link IDs and assigns distinct IDs to the two directions of each centroid connector.
-- Reran the AequilibraE assignment for all 20 cities. The script now builds the OD matrix from each city's input CSV files, so the dataset no longer includes `od_demand.aem`.
-- Added a TransCAD map and an AequilibraE map of assigned traffic flows for each city.
 
 # Introduction
 This is an introduction to a unified and validated traffic dataset for 20 U.S. cities. The input data were all collected and processed from multi-source open public datasets. We applied two traffic modelling platforms ([TransCAD](https://www.caliper.com/tcovu.htm) and [AequilibraE](https://aequilibrae.com/latest/home.html)) simultaneously to obtain the final results.
@@ -31,13 +27,13 @@ This is an introduction to a unified and validated traffic dataset for 20 U.S. c
   <strong>Traffic assignment results for 20 U.S. cities using AequilibraE</strong>
 </p>
 
-# About the dataset
+# Dataset contents
 
-## Data contents
+## Dataset structure
 
 Each city has three folders. See [Figshare Version 5](https://doi.org/10.6084/m9.figshare.24235696.v5) for the full file list and descriptions.
 
-- **01_Input_data** contains the [OpenStreetMap](https://www.openstreetmap.org/) road network, its visualization, and processed node, link, and OD data. See the [input data notebook](Input%20data%20introduction.ipynb) for examples.
+- **01_Input_data** contains the [OpenStreetMap](https://www.openstreetmap.org/) road network, its visualization, and processed node, link, and origin–destination (OD) data. See the [input data notebook](Input%20data%20introduction.ipynb) for examples.
 - **02_TransCAD_results** contains the TransCAD 9.0 network, assigned link flows, OD travel times, and a traffic flow map. See the [guide for TransCAD users](A%20guide%20for%20TransCAD%20users.md).
 - **03_AequilibraE_results** contains the AequilibraE 0.9.3 network, link-level assignment results, and a traffic flow map.
 
@@ -69,30 +65,36 @@ The 20 U.S. cities included in this dataset are listed below.
 
 The **Links** column counts directed records in each city's input link CSV, including centroid connectors.
 
-## Dataset usage
+# Dataset usage
 
-[Download the latest release on Figshare](https://doi.org/10.6084/m9.figshare.24235696). To reproduce the results described here, use [Version 5 (December 25, 2026)](https://doi.org/10.6084/m9.figshare.24235696.v5).
+## Download
 
-**Dataset citation**
+[A unified and validated traffic dataset for 20 U.S. cities](https://doi.org/10.6084/m9.figshare.24235696)
+
+## Citation
 
 Xu, Xiaotong; Zheng, Zhenjie; Hu, Zijian; Feng, Kairui; Ma, Wei (2023). A unified and validated traffic dataset for 20 U.S. cities. figshare. Dataset. https://doi.org/10.6084/m9.figshare.24235696
 
-For an illustrated walkthrough, see the [GitHub code](https://github.com/kelvinfkr/Unified_UE_US_cities/blob/main/Illustrative_unified_dataset_traffic_assignment.ipynb) or [Colab code](https://colab.research.google.com/drive/19iGXJAHx5_vvoZMbOmbBXdTwxzVogB2V?usp=sharing).
+# Reproducing the AequilibraE results
 
-### Reproducing the AequilibraE results
+## Steps
 
 The San Francisco example was tested with Python 3.11, AequilibraE 0.9.3, NumPy 1.24.4, pandas 1.5.3, GeoPandas 0.14.4, and pyogrio 0.8.0.
 
-1. Download and extract Version 5. Keep the folder name `A unified and validated traffic dataset for 20 US cities` unchanged.
-2. Place [AequilibraE_assignment.py](AequilibraE_assignment.py) and [city_parameters.csv](city_parameters.csv) in the same parent directory as the extracted folder.
-3. Set `city_No` to the two-digit city number from the table above. The default, `city_No = '01'`, selects San Francisco. The script reads the city's road capacities, speeds, connector settings, BPR parameters, OD multiplier, and solver settings from `city_parameters.csv`.
-4. **Back up the two CSV files if you plan to compare results.** Run `python AequilibraE_assignment.py` from the directory containing the script. This overwrites `network.csv` and `assignment_result.csv` in the selected city's `03_AequilibraE_results` folder.
+1. Download and extract Version 5 of the dataset. Keep the folder name `A unified and validated traffic dataset for 20 US cities` unchanged.
+2. Place [AequilibraE_assignment.py](AequilibraE_assignment.py) and [city_parameters.csv](city_parameters.csv) in the same parent directory as the extracted folder. The CSV specifies road capacities, speeds, connector settings, BPR parameters, the OD multiplier, and solver settings for each city.
+3. Set `city_No` in the script to the two-digit city number from the table above. The default, `city_No = '01'`, selects San Francisco.
+4. **Back up the original results if you plan to compare them.** Run `python AequilibraE_assignment.py` from the directory containing the script. This overwrites `network.csv` and `assignment_result.csv` in the selected city's `03_AequilibraE_results` folder.
 
-### Notes on data consistency
+## Notes
 
-- The **OD matrix** uses the `Node_ID` values of centroids (`Tract_Node = 1` in `cityname_node.csv`) for both rows and columns. The script applies the city's OD multiplier once to the trips in `cityname_od.csv`.
-- **Road links and road-to-centroid connectors** retain the input `Link_ID`. For the centroid-to-road direction, the script adds 10,000,000 to the input ID.
-- Use **`link_id`** to join `network.csv` and `assignment_result.csv` within each city. The script restores these IDs after using temporary IDs during assignment.
+- The **OD matrix** uses traffic analysis zone (TAZ) centroid IDs for both rows and columns. The script selects `Node_ID` values where `Tract_Node = 1` in `cityname_node.csv` and applies the city's OD multiplier once to the trips in `cityname_od.csv`.
+- **Link IDs** match the input `Link_ID` for road links and road-to-centroid connectors. For the centroid-to-road direction, the script adds 10,000,000 to the input ID.
+- To match **assignment results** to network links within a city, join `assignment_result.csv` and `network.csv` on `link_id`. The script restores these IDs after using temporary IDs during assignment.
+
+## Additional resources
+
+For an illustrated walkthrough, see the [GitHub code](https://github.com/kelvinfkr/Unified_UE_US_cities/blob/main/Illustrative_unified_dataset_traffic_assignment.ipynb) or [Colab code](https://colab.research.google.com/drive/19iGXJAHx5_vvoZMbOmbBXdTwxzVogB2V?usp=sharing).
 
 # Publication
 Xu, X., Zheng, Z., Hu, Z. et al. A unified dataset for the city-scale traffic assignment model in 20 U.S. cities. Sci Data 11, 325 (2024). https://doi.org/10.1038/s41597-024-03149-8
