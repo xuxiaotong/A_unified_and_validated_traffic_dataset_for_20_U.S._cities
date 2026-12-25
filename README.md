@@ -12,12 +12,12 @@
 This is an introduction to a unified and validated traffic dataset for 20 U.S. cities. The input data were all collected and processed from multi-source open public datasets. We applied two traffic modelling platforms ([TransCAD](https://www.caliper.com/tcovu.htm) and [AequilibraE](https://aequilibrae.com/latest/home.html)) simultaneously to obtain the final results.
 
 <p align="center">
-  <img src="figures/visualization_by_TransCAD.png" width="100%" alt="TransCAD maps of traffic flows and volume-to-capacity ratios in 20 U.S. cities"><br>
+  <img src="figures/Visualization/visualization_by_TransCAD.png" width="100%" alt="TransCAD maps of traffic flows and volume-to-capacity ratios in 20 U.S. cities"><br>
   <strong>Traffic assignment results for 20 U.S. cities using TransCAD</strong>
 </p>
 
 <p align="center">
-  <img src="figures/visualization_by_AequilibraE.png" width="100%" alt="AequilibraE maps of traffic flows and volume-to-capacity ratios in 20 U.S. cities"><br>
+  <img src="figures/Visualization/visualization_by_AequilibraE.png" width="100%" alt="AequilibraE maps of traffic flows and volume-to-capacity ratios in 20 U.S. cities"><br>
   <strong>Traffic assignment results for 20 U.S. cities using AequilibraE</strong>
 </p>
 
