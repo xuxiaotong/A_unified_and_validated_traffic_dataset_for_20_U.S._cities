@@ -35,35 +35,11 @@ This is an introduction to a unified and validated traffic dataset for 20 U.S. c
 
 ## Data contents
 
-Each city has three folders. In the filenames below, `cityname` stands for the city name, such as `San_Francisco`. TransCAD database filenames use spaces, as in `San Francisco.dbd`.
+Each city has three folders. See [Figshare Version 5](https://doi.org/10.6084/m9.figshare.24235696.v5) for the full file list and descriptions.
 
-**01_Input_data**
-
-- `cityname.osm` and `cityname.png` contain the original [OpenStreetMap](https://www.openstreetmap.org/) road network and its visualization.
-- `cityname_node.csv`, `cityname_link.csv`, and `cityname_od.csv` contain the processed node, link, and OD data.
-
-See the [input data notebook](Input%20data%20introduction.ipynb) for examples.
-
-**02_TransCAD_results (software version 9.0)**
-
-- `cityname.dbd` is the geographic network database for TransCAD 9.0.
-- `cityname_link.shp` and `cityname_node.shp` contain the network links and nodes. Users of earlier TransCAD versions can import the shapefiles to create a compatible `.dbd` file.
-- `od.mtx` contains the TransCAD OD matrix.
-- `LinkFlows.bin` and `LinkFlows.csv` contain the TransCAD traffic assignment results.
-- `cityname_link_LinkFlows.csv` combines the input link attributes with the TransCAD assignment results.
-- `ShortestPaths.mtx` and `ue_travel_time.csv` report travel times in minutes for OD pairs.
-- `cityname_TC_visualization.png` shows the traffic flows assigned by TransCAD.
-
-See the [guide for TransCAD users](A%20guide%20for%20TransCAD%20users.md) for instructions.
-
-**03_AequilibraE_results (software version 0.9.3)**
-
-- `cityname.shp` contains the network used by the assignment script and can be opened in [QGIS](https://www.qgis.org/en/site/).
-- `network.csv` lists the directed links and the network parameters used for assignment.
-- `assignment_result.csv` contains the AequilibraE assignment results for each directed link.
-- `cityname_AE_visualization.png` shows the traffic flows assigned by AequilibraE.
-
-The [AequilibraE assignment script](AequilibraE_assignment.py) reads [city_parameters.csv](city_parameters.csv) for each city's road capacities, speeds, connector settings, BPR parameters, OD multiplier, and solver settings.
+- **01_Input_data** contains the [OpenStreetMap](https://www.openstreetmap.org/) road network, its visualization, and processed node, link, and OD data. See the [input data notebook](Input%20data%20introduction.ipynb) for examples.
+- **02_TransCAD_results** contains the TransCAD 9.0 network, assigned link flows, OD travel times, and a traffic flow map. See the [guide for TransCAD users](A%20guide%20for%20TransCAD%20users.md).
+- **03_AequilibraE_results** contains the AequilibraE 0.9.3 network, link-level assignment results, and a traffic flow map.
 
 ## 20 U.S. cities
 The 20 U.S. cities included in this dataset are listed below.
@@ -109,7 +85,7 @@ The San Francisco example was tested with Python 3.11, AequilibraE 0.9.3, NumPy 
 
 1. Download and extract Version 5. Keep the folder name `A unified and validated traffic dataset for 20 US cities` unchanged.
 2. Place [AequilibraE_assignment.py](AequilibraE_assignment.py) and [city_parameters.csv](city_parameters.csv) in the same parent directory as the extracted folder.
-3. Set `city_No` in the script to the two-digit city number from the table above. The default, `city_No = '01'`, selects San Francisco.
+3. Set `city_No` to the two-digit city number from the table above. The default, `city_No = '01'`, selects San Francisco. The script reads the city's road capacities, speeds, connector settings, BPR parameters, OD multiplier, and solver settings from `city_parameters.csv`.
 4. **Back up the two CSV files if you plan to compare results.** Run `python AequilibraE_assignment.py` from the directory containing the script. This overwrites `network.csv` and `assignment_result.csv` in the selected city's `03_AequilibraE_results` folder.
 
 ### Notes on data consistency
