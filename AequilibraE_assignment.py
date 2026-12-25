@@ -1,112 +1,114 @@
+from pathlib import Path
+
 import pandas as pd
 import numpy as np
 import geopandas as gpd
 
 from aequilibrae.matrix import AequilibraeMatrix
-from aequilibrae.paths import Graph
-from aequilibrae.paths import TrafficAssignment
-from aequilibrae.paths.traffic_class import TrafficClass
+from aequilibrae.paths import Graph, TrafficAssignment, TrafficClass
 
 
-########   step 1:  identify the city and input file path       #############
+######## Step 1: select the city and file paths ########
+# 01 San Francisco   02 Seattle       03 Portland      04 Las Vegas    05 Chicago
+# 06 New Orleans     07 Austin        08 Minneapolis   09 Dallas       10 Milwaukee
+# 11 New York        12 Washington    13 Boston        14 Philadelphia 15 Pittsburgh
+# 16 Miami           17 Atlanta       18 Phoenix       19 Denver       20 Honolulu
 city_No = '01'
-city =  'San_Francisco'
-city_path = city_No + '_' + city
-AE_path = city_path + '/' + '03_AequilibraE_results'
+
+root = Path(__file__).resolve().parent
+params = pd.read_csv(root / 'city_parameters.csv', index_col='city_no').loc[int(city_No)]
+city = params['city']
+city_folder = f'{int(city_No):02d}_{city}'
+city_path = root / 'A unified and validated traffic dataset for 20 US cities' / city_folder
+input_path = city_path / '01_Input_data'
+AE_path = city_path / '03_AequilibraE_results'
 
 
-########   step 2:  define the od matrix file and generate od index      #############
-aemfile = AE_path + '/' + 'od_demand.aem'
+######## Step 2: build the OD matrix ########
+# Use the same centroid IDs for the graph and both OD axes, including zero-demand zones.
+nodes = pd.read_csv(input_path / f'{city}_node.csv')
+index = np.sort(nodes.loc[nodes['Tract_Node'] == 1, 'Node_ID'])
+od = pd.read_csv(input_path / f'{city}_od.csv').pivot(index='O_ID', columns='D_ID', values='OD_Number')
+if not od.index.isin(index).all() or not od.columns.isin(index).all():
+    raise ValueError('The OD table contains a zone missing from the centroid nodes.')
+od = od.reindex(index=index, columns=index).fillna(0)
 
-od_data = pd.read_csv(city_path + '/' + '01_Input_data' + '/' + city + '_od.csv')
-zones = int(max(od_data.O_ID.max() - 9999999, od_data.D_ID.max() - 9999999))
-index = np.arange(zones) + 1
-
-
-#######   step 3: define the traffic assignment parameters    #####
-connector_speed = 5
-road_1_capacity = 6600  # 3 lanes in total, 2200 veh/h for each lane
-road_1_speed = 90       # free flow speed (km/h)
-road_2_capacity = 4000  # 2 lanes in total, 2000 veh/h for each lane
-road_2_speed = 60
-road_3_capacity = 1400  #  1400 veh/h for one lane
-road_3_speed = 40
-alpha = 0.5      #  alpha in BPR function
-beta = 1.8       #  beta in BPR function
-od_multiplier = 0.6
-
-
-########   step 4:  select the initial network shapefile path      #############
-net = gpd.read_file(AE_path + '/'+ city + '.shp')
-net.drop('geometry', axis=1, inplace=True)
-net.columns = ["ID", "DIR", "length", "LINK_ID", "a_node", "b_node", "capacity", "LENGTH1", "speed", "Lanes", "link_type"]
-
-
-########   step 5:  modify the parameters for traffic assignment    #############
-
-########### connector ##############
-net.loc[net['link_type'] > 10, 'speed'] = connector_speed
-
-########### road class 1 ##############
-net.loc[net['link_type'].isin([1, 2]), 'capacity'] = road_1_capacity
-net.loc[net['link_type'].isin([1, 2]), 'speed'] = road_1_speed
-
-########### road class 2 ##############
-net.loc[net['link_type'] == 3, 'capacity'] = road_2_capacity
-net.loc[net['link_type'] == 3, 'speed'] = road_2_speed
-
-########### road class 3 ##############
-net.loc[net['link_type'].isin([4, 5]), 'capacity'] = road_3_capacity
-net.loc[net['link_type'].isin([4, 5]), 'speed'] = road_3_speed
-
-########### BPR function ##############
-net['free_flow_time'] = net['length'] / net['speed'] * 60
-net['a'] = alpha
-net['b'] = beta
-
-########### organize the network data fields ##############
-network = net[['a_node', 'b_node', "capacity", 'free_flow_time', "a", "b"]]
-network = network.assign(direction=1)
-network["link_id"] = network.index + 1
-network = network.astype({"a_node": "int64", "b_node": "int64"})
-
-
-
-########### step 6: conduct the traffic assignment in AE ##############
-g = Graph()
-g.cost = network['free_flow_time'].values
-g.capacity = network['capacity'].values
-g.free_flow_time = network['free_flow_time'].values
-
-g.network = network
-g.network_ok = True
-g.status = 'OK'
-g.prepare_graph(index)
-g.set_graph("free_flow_time")
-g.cost = np.array(g.cost, copy=True)
-g.set_skimming(["free_flow_time"])
-g.set_blocked_centroid_flows(False)
-g.network["id"] = g.network.link_id
-
+# Apply the multiplier once to raw trips.
 aem = AequilibraeMatrix()
-aem.load(aemfile)
-aem.computational_view(["matrix"])
+aem.create_empty(zones=len(index), matrix_names=['matrix'])
+aem.index[:] = index
+aem.matrix['matrix'][:] = od.to_numpy() * params['od_multiplier']
+aem.computational_view(['matrix'])
 
-assigclass = TrafficClass("car", g, aem)
+######## Step 3: match road classes in city_parameters.csv to shapefile link types ########
+road_classes = {1: [1, 2], 2: [3], 3: [4, 5]}
 
+######## Step 4: read the network shapefile ########
+net = gpd.read_file(AE_path / f'{city}.shp', engine='pyogrio').rename(columns={
+    'FROM_NODE_': 'a_node', 'TO_NODE_ID': 'b_node', 'LENGTH': 'length',
+    'CAPACITY': 'capacity', 'FREE_SPEED': 'speed', 'LINK_TYPE': 'link_type'
+})
+
+
+######## Step 5: set speeds (km/h) and link capacities (veh/h) ########
+connector = net['link_type'] > 10
+net.loc[connector, 'speed'] = params['connector_speed']
+net.loc[connector, 'capacity'] = params['connector_capacity']
+
+for road_class, link_types in road_classes.items():
+    mask = net['link_type'].isin(link_types)
+    net.loc[mask, 'capacity'] = params[f'road_{road_class}_capacity_per_lane'] * net.loc[mask, 'LANES']
+    net.loc[mask, 'speed'] = params[f'road_{road_class}_speed']
+
+network = net[['a_node', 'b_node', 'capacity']].copy()
+network['free_flow_time'] = net['length'] / net['speed'] * 60
+network['a'] = params['alpha']
+network['b'] = params['beta']
+network['direction'] = 1
+
+# Only centroid-to-road connectors need a new ID to distinguish the two directions.
+network['link_id'] = net['LINK_ID']
+reverse = connector & net['a_node'].isin(index)
+network.loc[reverse, 'link_id'] += 10_000_000
+if not network['link_id'].is_unique:
+    raise ValueError('Duplicate link IDs after separating connector directions.')
+
+
+######## Step 6: run the traffic assignment ########
+g = Graph()
+g.network = network.assign(link_id=network.index + 1)  # Compact IDs for AE only.
+g.prepare_graph(index)
+g.set_graph('free_flow_time')
+g.set_skimming(['free_flow_time'])
+g.set_blocked_centroid_flows(False)
+
+assigclass = TrafficClass('car', g, aem)
 assig = TrafficAssignment()
-
 assig.set_classes([assigclass])
-assig.set_vdf("BPR")
-assig.set_vdf_parameters({"alpha": "a", "beta": "b"})
-assig.set_capacity_field("capacity")
-assig.set_time_field("free_flow_time")
-assig.set_algorithm("bfw")
-assig.max_iter = 500
-assig.rgap_target = 0.001
+assig.set_cores(1)
+assig.set_vdf(params['vdf'])
+assig.set_vdf_parameters({'alpha': 'a', 'beta': 'b'})
+assig.set_capacity_field('capacity')
+assig.set_time_field('free_flow_time')
+assig.max_iter = int(params['max_iter'])
+assig.rgap_target = float(params['rgap_target'])
+assig.set_algorithm(params['algorithm'])
 assig.execute()
 
+report = assig.report()
+gap = report.rgap.iloc[-1]
+print(f'{city}: {len(report)} iterations, relative gap = {gap:.8g}')
+if gap > assig.rgap_target:
+    print('Warning: the assignment did not reach the target relative gap.')
 
-########### step 7: save the output ##############
-network.to_csv(AE_path + '\\' + 'network.csv')
-assig.results().to_csv(AE_path+ '\\' + 'assignment_result.csv')
+unreachable = ~np.isfinite(assigclass.results.skims.matrix['free_flow_time'])
+unassigned = aem.matrix['matrix'][unreachable].sum()
+if unassigned > 0:
+    print(f'Warning: {unassigned:,.1f} trips could not be assigned to a path.')
+
+
+######## Step 7: restore the link IDs and save the results ########
+results = assig.results().loc[g.network['link_id']]
+results.index = network['link_id']
+network.to_csv(AE_path / 'network.csv')
+results.to_csv(AE_path / 'assignment_result.csv')
